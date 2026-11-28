@@ -1,0 +1,21 @@
+SALES INVOICE REGISTER — SETUP
+
+A new Sales Invoice Register section is placed immediately after Installment Register.
+
+It displays saved invoice number/date, customer, mobile, GSTIN, total, paid, balance,
+status, item details and payment history. Search, status filter, totals, print and CSV
+export are included.
+
+DATABASE CONNECTION
+The register reads the original Next.js Sales Invoice PostgreSQL database in read-only
+mode. Set SALES_INVOICE_DATABASE_URL in the Flask app's Railway Variables to the
+PostgreSQL connection URL used by the Sales Invoice app.
+
+If both apps use the same Railway PostgreSQL database, the existing DATABASE_URL is
+used automatically and no extra variable is needed. If they use different databases,
+copy the Sales Invoice app database URL into SALES_INVOICE_DATABASE_URL in the Flask app.
+
+Do not paste database credentials into source code or commit them to GitHub.
+After setting the variable, redeploy the Flask app and open Sales Invoice Register.
+Invoice creation, editing and deletion remain in the original Sales Invoice application;
+this new section is a safe read-only register.

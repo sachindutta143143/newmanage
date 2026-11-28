@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123e66"><title>Sales Invoice Register — Multi Plaza</title>
+<style>
+:root{--blue:#174879;--line:#d7e0e9;--muted:#667789;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:#1d2935;font:13px Arial,sans-serif}
+header{background:var(--blue);color:#fff;padding:14px 18px}header h2{font-size:18px;margin:0 0 4px}header p{margin:0;color:#dbe8f5;font-size:12px}
+main{padding:12px;max-width:1600px;margin:auto}.toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+button{border:1px solid #bdcbd8;background:#fff;color:#173b5b;border-radius:4px;padding:8px 11px;font-weight:600;cursor:pointer}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+input,select{border:1px solid #cbd4dd;border-radius:4px;padding:8px;background:#fff;color:#17212b;font:13px Arial}
+#search{flex:1;min-width:190px}#status{margin-left:auto;color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.stat{background:#fff;border:1px solid var(--line);padding:10px 12px;border-radius:5px}
+.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.stat strong{font-size:19px;color:#173f67}.stat .due{color:var(--red)}
+.notice{background:#fff8e8;border:1px solid #ead59e;color:#76550d;padding:10px 12px;border-radius:4px;margin-bottom:10px}
+.tablebox{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:4px}
+table{width:100%;min-width:980px;border-collapse:collapse}th,td{border:1px solid var(--line);padding:8px 7px;text-align:left;vertical-align:middle}
+th{background:var(--blue);color:#fff;font-size:11px;white-space:nowrap;position:sticky;top:0}
+tbody tr:nth-child(even){background:#f8fafc}.money{text-align:right;white-space:nowrap;font-weight:600}
+.status{display:inline-block;padding:3px 7px;border-radius:12px;font-size:11px;font-weight:bold;text-transform:capitalize}
+.status.paid{background:#e6f5eb;color:#08752d}.status.partial{background:#fff4d6;color:#8a5b00}.status.unpaid{background:#fdecec;color:#b42318}
+.action{white-space:nowrap}.action button{padding:5px 8px;font-size:11px}.empty{text-align:center;padding:26px;color:var(--muted)}
+.modal{display:none;position:fixed;inset:0;background:#091a2c99;z-index:50;align-items:center;justify-content:center;padding:12px}
+.modal.show{display:flex}.dialog{width:min(920px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:7px;box-shadow:0 12px 35px #0004}
+.dialog-head{background:var(--blue);color:#fff;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+.dialog-head h3{margin:0;font-size:16px}.close{background:transparent;color:#fff;border-color:#ffffff66}
+.dialog-body{padding:14px}.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.detail{border:1px solid var(--line);padding:8px;border-radius:4px;background:#fafcff;min-width:0}
+.detail small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}.detail strong{overflow-wrap:anywhere}
+.subhead{font-size:13px;color:#173f67;margin:14px 0 7px}.detail-table{width:100%;min-width:650px;border-collapse:collapse}
+.detail-table th{position:static;background:#e3edf6;color:#173b5b}.detail-table td,.detail-table th{border:1px solid var(--line);padding:7px;font-size:11px}
+.dialog-foot{display:flex;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#fff}
+@media(max-width:700px){main{padding:7px}header{padding:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:17px}#status{width:100%;margin-left:0}.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{header{background:#fff;color:#000;border-bottom:2px solid #000}header p{color:#333}.toolbar,.notice,.action{display:none!important}main{padding:0}.tablebox{overflow:visible}table{min-width:0;font-size:9px}th{background:#eee;color:#000;position:static}}
+</style></head><body>
+<header><h2>M/S. MULTI PLAZA — SALES INVOICE REGISTER</h2><p>Saved Sales Invoices • Customer details • Item details • Payment and balance summary</p></header>
+<main>
+<div class="toolbar"><button class="primary" id="refresh">↻ Refresh Data</button><button id="export">Download CSV</button><button onclick="window.print()">Print</button>
+<input id="search" placeholder="Search invoice no. / customer / mobile / item">
+<select id="statusFilter"><option value="">All Status</option><option value="paid">Paid</option><option value="partial">Partial</option><option value="unpaid">Unpaid</option></select><span id="status">Connecting…</span></div>
+<section class="stats">
+<div class="stat"><small>Total Invoices</small><strong id="count">0</strong></div><div class="stat"><small>Total Invoice Amount</small><strong id="total">₹0.00</strong></div>
+<div class="stat"><small>Total Received</small><strong id="paid">₹0.00</strong></div><div class="stat"><small>Balance Due</small><strong class="due" id="balance">₹0.00</strong></div></section>
+<div class="notice" id="notice">Loading saved Sales Invoice data…</div>
+<div class="tablebox"><table><thead><tr><th>Sl.</th><th>Invoice No.</th><th>Date</th><th>Customer Name</th><th>Mobile</th><th>GSTIN</th><th>Total (₹)</th><th>Paid (₹)</th><th>Balance (₹)</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="rows"><tr><td colspan="11" class="empty">Loading…</td></tr></tbody>
+<tfoot><tr><td colspan="6"><b>TOTAL (filtered)</b></td><td class="money" id="footTotal">₹0.00</td><td class="money" id="footPaid">₹0.00</td><td class="money" id="footBalance">₹0.00</td><td colspan="2"></td></tr></tfoot></table></div>
+<p style="font-size:11px;color:#667789;margin-top:8px">This section displays saved invoices from the original Sales Invoice database. It is a read-only view here; create, edit and delete invoices in the original Sales Invoice application to protect the source records.</p>
+</main>
+<div class="modal" id="detailModal"><div class="dialog"><div class="dialog-head"><h3 id="detailTitle">Invoice Details</h3><button class="close" id="closeModal">✕</button></div>
+<div class="dialog-body" id="detailBody"></div><div class="dialog-foot"><button id="closeModal2">Close</button></div></div></div>
+<script>
+(()=>{
+'use strict';const $=id=>document.getElementById(id);let invoices=[];
+const num=v=>Number(v)||0,money=v=>'₹'+num(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateLabel=v=>{if(!v)return '—';let m=String(v).slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:String(v)};
+const statusOf=i=>{let b=Math.max(0,num(i.total)-num(i.paid_amount));return b<=.005?'paid':num(i.paid_amount)>0?'partial':'unpaid'};
+function filtered(){let q=$('search').value.trim().toLowerCase(),s=$('statusFilter').value;return invoices.filter(i=>{let t=[i.invoice_no,i.party_name,i.party_phone,i.party_gstin,...(i.items||[]).map(x=>x.name)].join(' ').toLowerCase();return(!q||t.includes(q))&&(!s||statusOf(i)===s)})}
+function render(){let list=filtered(),body=$('rows');body.innerHTML='';let total=0,paid=0,balance=0;
+list.forEach((i,n)=>{let p=num(i.paid_amount),b=Math.max(0,num(i.total)-p);total+=num(i.total);paid+=p;balance+=b;let tr=document.createElement('tr');
+tr.innerHTML=`<td>${n+1}</td><td><b>${esc(i.invoice_no||('INV-'+i.id))}</b></td><td>${esc(dateLabel(i.invoice_date))}</td><td>${esc(i.party_name||'')}</td><td>${esc(i.party_phone||'—')}</td><td>${esc(i.party_gstin||'—')}</td><td class="money">${money(i.total)}</td><td class="money">${money(p)}</td><td class="money">${money(b)}</td><td><span class="status ${statusOf(i)}">${statusOf(i)}</span></td><td class="action"><button data-view="${i.id}">View</button></td>`;body.append(tr)});
+if(!list.length)body.innerHTML=`<tr><td colspan="11" class="empty">${invoices.length?'No matching invoices.':'No saved invoices found in the connected Sales Invoice database.'}</td></tr>`;
+$('count').textContent=list.length;$('total').textContent=$('footTotal').textContent=money(total);$('paid').textContent=$('footPaid').textContent=money(paid);$('balance').textContent=$('footBalance').textContent=money(balance);
+body.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showDetails(Number(b.dataset.view))))}
+function showDetails(id){let i=invoices.find(x=>Number(x.id)===id);if(!i)return;$('detailTitle').textContent='Invoice '+(i.invoice_no||('#'+i.id));
+let fields=[['Invoice Date',dateLabel(i.invoice_date)],['Due Date',dateLabel(i.due_date)],['Customer',i.party_name],['Mobile',i.party_phone],['GSTIN',i.party_gstin],['Address',i.party_address],['Terms',i.terms],['Narration',i.narration],['Subtotal',money(i.subtotal)],['Discount',money(i.discount_total)],['Taxable',money(i.taxable)],['CGST',money(i.cgst)],['SGST',money(i.sgst)],['IGST',money(i.igst)],['Other Charges',money(i.other_charges)],['Round Off',money(i.round_off)],['Invoice Total',money(i.total)],['Paid',money(i.paid_amount)],['Balance',money(i.balance)]];
+let h='<div class="detail-grid">'+fields.map(([k,v])=>`<div class="detail"><small>${esc(k)}</small><strong>${esc(v??'—')}</strong></div>`).join('')+'</div>';
+h+='<h4 class="subhead">Product / Item Details</h4><div class="tablebox"><table class="detail-table"><thead><tr><th>Sl.</th><th>Item</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Tax %</th><th>Amount</th></tr></thead><tbody>';
+(i.items||[]).forEach((x,n)=>h+=`<tr><td>${esc(x.sr_no||n+1)}</td><td>${esc(x.name)}</td><td>${esc(x.hsn||'')}</td><td>${esc(x.qty)} ${esc(x.unit||'')}</td><td>${money(x.price)}</td><td>${esc(x.tax_rate||0)}%</td><td>${money(x.amount)}</td></tr>`);
+if(!(i.items||[]).length)h+='<tr><td colspan="7">No item details available.</td></tr>';h+='</tbody></table></div>';
+h+='<h4 class="subhead">Payment History</h4><div class="tablebox"><table class="detail-table"><thead><tr><th>Date</th><th>Amount</th><th>Mode</th><th>Reference</th></tr></thead><tbody>';
+(i.payments||[]).forEach(p=>h+=`<tr><td>${esc(dateLabel(p.paid_on))}</td><td>${money(p.amount)}</td><td>${esc(p.mode||'')}</td><td>${esc(p.reference||'')}</td></tr>`);
+if(!(i.payments||[]).length)h+='<tr><td colspan="4">No separate payment entries available.</td></tr>';h+='</tbody></table></div>';
+$('detailBody').innerHTML=h;$('detailModal').classList.add('show')}
+async function load(){$('status').textContent='Connecting…';$('notice').textContent='Loading saved Sales Invoice data…';try{
+let r=await fetch('/api/sales-invoices',{cache:'no-store'}),d=await r.json();invoices=Array.isArray(d.invoices)?d.invoices:[];
+if(d.connected){$('status').textContent='Database connected';$('notice').textContent=invoices.length?`Loaded ${invoices.length} saved Sales Invoice record(s) from the original billing database.`:'Connected successfully, but no saved invoices were found.'}
+else{$('status').textContent='Not connected';$('notice').textContent=d.message||'Sales Invoice database is not connected.'}render()
+}catch(e){$('status').textContent='Connection error';$('notice').textContent='Could not load Sales Invoice data. Check database connection and refresh.';$('rows').innerHTML='<tr><td colspan="11" class="empty">Unable to load records.</td></tr>'}}
+$('refresh').addEventListener('click',load);$('search').addEventListener('input',render);$('statusFilter').addEventListener('change',render);
+$('closeModal').addEventListener('click',()=>$('detailModal').classList.remove('show'));$('closeModal2').addEventListener('click',()=>$('detailModal').classList.remove('show'));
+$('detailModal').addEventListener('click',e=>{if(e.target===$('detailModal'))$('detailModal').classList.remove('show')});
+$('export').addEventListener('click',()=>{let rows=[['Invoice No','Invoice Date','Customer','Mobile','GSTIN','Total','Paid','Balance','Status'],...filtered().map(i=>[i.invoice_no,dateLabel(i.invoice_date),i.party_name,i.party_phone,i.party_gstin,i.total,i.paid_amount,i.balance,statusOf(i)])];
+let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Multi-Plaza-Sales-Invoice-Register.csv';a.click();URL.revokeObjectURL(url)});
+load()})();
+</script></body></html>
